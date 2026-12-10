@@ -1,4 +1,5 @@
 #include "moltengamepad.h"
+#include "profile_watcher.h"
 #include <iostream>
 #include <fstream>
 #include <sys/stat.h>
@@ -278,6 +279,7 @@ const option_decl general_options[] = {
   {"make_socket", "Make a socket to communicate with clients", "false", MG_BOOL},
   {"socket_path", "Location to create the socket", "", MG_STRING},
   {"auto_profile_subdir", "automatically load profiles in this subdir. of the profile dir. on start up", "auto/", MG_STRING},
+  {"watch_profiles", "Automatically reload loaded profile files when saved on disk", "true", MG_BOOL},
   {"", "", "", MG_NULL},
 };
 
@@ -508,6 +510,7 @@ int moltengamepad::init() {
       if (!file.fail()) {
         std::cout << "Loading profiles from " << fullpath << std::endl;
         shell_loop(this, file);
+        watch_profile(fullpath);
       } else {
         std::cout << "Failed to open profile file " << fullpath << std::endl;
       }
@@ -534,11 +537,26 @@ int moltengamepad::init() {
     start_socket_listener(this, address);
   }
 
+  if (opts->get<bool>("watch_profiles")) {
+    if (!watcher) watcher.reset(new profile_watcher(this));
+    watcher->start();
+  }
+
 
   return 0;
 }
 
+void moltengamepad::watch_profile(const std::string& fullpath) {
+  if (!opts || !opts->get<bool>("watch_profiles")) return;
+  if (!watcher) watcher.reset(new profile_watcher(this));
+  watcher->watch_file(fullpath);
+}
+
 moltengamepad::~moltengamepad() {
+  if (watcher) {
+    watcher->stop();
+    watcher.reset();
+  }
 
   //drop a shared ptr, let it clean up
   gamepad = nullptr;

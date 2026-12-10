@@ -34,6 +34,7 @@ int do_load(moltengamepad* mg, std::vector<token>& command, response_stream* out
   }
   shell_loop(mg, file);
   file.close();
+  mg->watch_profile(foundname);
   return 0;
 }
 

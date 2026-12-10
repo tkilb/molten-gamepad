@@ -16,6 +16,7 @@
 #include "signalflags.h"
 #include "protocols/message_stream.h"
 #include "profile.h"
+#include "profile_watcher.h"
 #include "plugin_loader.h"
 #include "protocols/protocols.h"
 
@@ -28,6 +29,7 @@ class udev_handler;
 class input_source;
 class profile;
 class options;
+class profile_watcher;
 
 //We have a few different file types, each in their own dirs.
 //need to handle handles:
@@ -86,12 +88,14 @@ public:
   void add_profile(profile* profile);
   void remove_profile(profile* source);
   void for_all_profiles(std::function<void (std::shared_ptr<profile>&)> func);
+  void watch_profile(const std::string& fullpath);
   int set_option(std::string& category, std::string& name, std::string& value);
   void list_options(std::string& category, std::vector<option_info>& list) const;
 
 private:
   
   std::thread* remote_handler = nullptr;
+  std::unique_ptr<profile_watcher> watcher;
   mutable std::mutex  device_list_lock;
   mutable std::mutex  profile_list_lock;
   mutable std::mutex  id_list_lock;
