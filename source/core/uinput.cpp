@@ -236,29 +236,30 @@ int uinput::make_joystick(const uinput_ids& ids, bool rumble) {
   uidev.id.version = ids.version_id;
 
   ioctl(fd, UI_SET_EVBIT, EV_ABS);
-  // Basic Joystick Axes
+  // Basic Joystick Axes (match MG's internal -32768..32767 axis2axis range)
   int stick_axes[] = {ABS_X, ABS_Y, ABS_Z, ABS_RX, ABS_RY, ABS_RZ, ABS_THROTTLE, ABS_RUDDER};
   for (i = 0; i < 8; i++) {
     ioctl(fd, UI_SET_ABSBIT, stick_axes[i]);
-    uidev.absmin[stick_axes[i]] = 0;
-    uidev.absmax[stick_axes[i]] = 4095;
-    uidev.absflat[stick_axes[i]] = 255;
-    uidev.absfuzz[stick_axes[i]] = 15;
+    uidev.absmin[stick_axes[i]] = -32768;
+    uidev.absmax[stick_axes[i]] = 32767;
+    uidev.absflat[stick_axes[i]] = 0;
+    uidev.absfuzz[stick_axes[i]] = 0;
   }
 
-  // D-pad (Hat)
-  ioctl(fd, UI_SET_ABSBIT, ABS_HAT0X);
-  uidev.absmin[ABS_HAT0X] = -1;
-  uidev.absmax[ABS_HAT0X] = 1;
-  ioctl(fd, UI_SET_ABSBIT, ABS_HAT0Y);
-  uidev.absmin[ABS_HAT0Y] = -1;
-  uidev.absmax[ABS_HAT0Y] = 1;
+  // POV Hats
+  int hat_axes[] = {ABS_HAT0X, ABS_HAT0Y, ABS_HAT1X, ABS_HAT1Y};
+  for (i = 0; i < 4; i++) {
+    ioctl(fd, UI_SET_ABSBIT, hat_axes[i]);
+    uidev.absmin[hat_axes[i]] = -1;
+    uidev.absmax[hat_axes[i]] = 1;
+    uidev.absflat[hat_axes[i]] = 0;
+  }
 
   ioctl(fd, UI_SET_EVBIT, EV_KEY);
   // Joystick Buttons (0x120 - 0x12f)
   for (i = 0x120; i <= 0x12f; i++) ioctl(fd, UI_SET_KEYBIT, i);
-  // Trigger Happy (0x2c0 - 0x2df)
-  for (i = 0x2c0; i <= 0x2df; i++) ioctl(fd, UI_SET_KEYBIT, i);
+  // Trigger Happy (0x2c0 - 0x2e7, BTN_TRIGGER_HAPPY1..40)
+  for (i = 0x2c0; i <= 0x2e7; i++) ioctl(fd, UI_SET_KEYBIT, i);
 
   if (rumble) {
     ioctl(fd, UI_SET_EVBIT, EV_FF);
@@ -283,7 +284,7 @@ int uinput::make_joystick(const uinput_ids& ids, bool rumble) {
   ssize_t res = write(fd, &uidev, sizeof(uidev));
   if (res < 0) perror("uinput device setup write");
 
-  // Set initial value
+  // Set initial centered value
   if (ioctl(fd, UI_DEV_CREATE) < 0) {
     perror("uinput device creation");
   } else {
@@ -291,7 +292,7 @@ int uinput::make_joystick(const uinput_ids& ids, bool rumble) {
     memset(&ev, 0, sizeof(ev));
     ev.type = EV_ABS;
     ev.code = ABS_X;
-    ev.value = 2048;
+    ev.value = 0;
     write(fd, &ev, sizeof(ev));
     ev.type = EV_SYN;
     ev.code = SYN_REPORT;

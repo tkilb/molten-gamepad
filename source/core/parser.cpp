@@ -753,10 +753,12 @@ event_translator* MGparser::parse_special_trans(enum entry_type intype, complex_
   }
 
 
-  //Pedal to button. 
-  std::cout << "expr->ident" << "||" << expr->ident << "||" << std::endl;
-  std::cout << "expr->name" << "||" << expr->name << "||" << std::endl;
-  std::cout << "expr->params" << "||"<< expr->params[0]->ident << "||" << std::endl;
+  //Pedal to button.
+  if (!expr->params.empty()) {
+    std::cout << "expr->ident" << "||" << expr->ident << "||" << std::endl;
+    std::cout << "expr->name" << "||" << expr->name << "||" << std::endl;
+    std::cout << "expr->params" << "||"<< expr->params[0]->ident << "||" << std::endl;
+  }
 
   if ((intype == DEV_AXIS) && expr->ident == PEDAL_2_BTN && expr->params.size() == 1) {
     int btn = read_ev_code(expr->params[0]->ident, OUT_KEY);
