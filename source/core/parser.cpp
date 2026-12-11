@@ -308,6 +308,13 @@ void MGparser::load_translators(moltengamepad* mg) {
     t->virt_keyboard = mg->slots->keyboard.virt_dev.get();
     return t;
   });
+  //add pulse (one-shot) translator
+  trans_decl pulse_decl = build_trans_decl(pulse_trans::decl);
+  trans_gens["pulse"] = trans_generator(pulse_decl, [mg] (std::vector<MGField>& fields) {
+    auto t = new pulse_trans(fields);
+    t->virt_keyboard = mg->slots->keyboard.virt_dev.get();
+    return t;
+  });
   //add a quick mouse redirect
   trans_decl mouse_decl;
   mouse_decl.identifier = "mouse";
